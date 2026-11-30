@@ -168,6 +168,22 @@ header {
     color: white;
 }
 
+.auth-user {
+    align-self: center;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.auth-buttons button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
 /* ================= SIDEBAR ================= */
 
 .sidebar {
@@ -1343,9 +1359,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
             Login
         </button>
 
-        <button class="signup-btn" onclick="openModal('signup')">
+        <button class="signup-btn" id="signupBtn" onclick="openModal('signup')">
             Sign Up
         </button>
+        <span class="auth-user" id="authUserLabel" hidden></span>
+        <button class="login-btn" id="logoutBtn" type="button" hidden>Logout</button>
 
     </div>
 
@@ -2111,6 +2129,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
             <button type="submit" class="submit-btn"
             id="submitAuth">Login</button>
+            <p id="authFeedback" role="status" aria-live="polite"
+            style="margin-top:12px;font-size:12px;color:#52617d"></p>
 
         </form>
 
@@ -2128,6 +2148,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 <div class="toast" id="toast"></div>
 
+
+<!-- Supabase configuration and JavaScript client -->
+<script src="./supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <!-- JAVASCRIPT -->
 
@@ -2376,113 +2400,200 @@ document.getElementById("contactForm")
 });
 
 
-/* ================= LOGIN / SIGNUP ================= */
+/* ================= SUPABASE AUTHENTICATION ================= */
 
 const modal = document.getElementById("authModal");
+const authForm = document.getElementById("authForm");
+const submitAuthButton = document.getElementById("submitAuth");
+const authFeedback = document.getElementById("authFeedback");
+const authUserLabel = document.getElementById("authUserLabel");
+const loginButton = document.querySelector(".auth-buttons .login-btn");
+const signupButton = document.getElementById("signupBtn");
+const logoutButton = document.getElementById("logoutBtn");
 
 let currentMode = "login";
+let supabaseClient = null;
 
+function setAuthFeedback(message, isError = false) {
+    authFeedback.textContent = message;
+    authFeedback.style.color = isError ? "#b42318" : "#287044";
+}
+
+function setAuthLoading(isLoading) {
+    submitAuthButton.disabled = isLoading;
+    submitAuthButton.textContent = isLoading
+        ? "Please wait..."
+        : (currentMode === "signup" ? "Sign Up" : "Login");
+}
+
+function updateAuthUI(user) {
+    if (user) {
+        if (loginButton) loginButton.hidden = true;
+        if (signupButton) signupButton.hidden = true;
+        authUserLabel.hidden = false;
+        authUserLabel.textContent = user.user_metadata?.full_name
+            ? `Hi, ${user.user_metadata.full_name}`
+            : user.email;
+        authUserLabel.title = user.email || "Signed-in user";
+        logoutButton.hidden = false;
+    } else {
+        if (loginButton) loginButton.hidden = false;
+        if (signupButton) signupButton.hidden = false;
+        authUserLabel.hidden = true;
+        authUserLabel.textContent = "";
+        logoutButton.hidden = true;
+    }
+}
 
 function openModal(mode) {
-
     currentMode = mode;
-
     modal.classList.add("show");
-
     const isSignup = mode === "signup";
 
     document.getElementById("modalTitle").textContent =
         isSignup ? "Create Account" : "Welcome Back";
-
-    document.getElementById("submitAuth").textContent =
-        isSignup ? "Sign Up" : "Login";
-
-    document.getElementById("nameField").style.display =
-        isSignup ? "block" : "none";
-
-    document.getElementById("confirmField").style.display =
-        isSignup ? "block" : "none";
-
+    submitAuthButton.textContent = isSignup ? "Sign Up" : "Login";
+    document.getElementById("nameField").style.display = isSignup ? "block" : "none";
+    document.getElementById("confirmField").style.display = isSignup ? "block" : "none";
     document.getElementById("userName").required = isSignup;
-
     document.getElementById("confirmPassword").required = isSignup;
-
-    document.getElementById("switchText").innerHTML =
-        isSignup
+    document.getElementById("switchText").innerHTML = isSignup
         ? 'Already have an account? <span onclick="openModal(\'login\')">Login</span>'
         : 'Don\'t have an account? <span onclick="openModal(\'signup\')">Sign Up</span>';
 
-    document.getElementById("authForm").reset();
-
+    authForm.reset();
+    setAuthFeedback("");
+    setAuthLoading(false);
 }
-
 
 function closeModal() {
-
     modal.classList.remove("show");
-
 }
 
-
-modal.addEventListener("click", function(e) {
-
-    if (e.target === modal) {
-        closeModal();
-    }
-
+modal.addEventListener("click", function (event) {
+    if (event.target === modal) closeModal();
 });
 
+// Initialize Supabase using the public URL and publishable key in supabase-config.js.
+(function initializeSupabase() {
+    const config = window.OUTR_SUPABASE_CONFIG;
+    if (!window.supabase || !config || !config.url || !config.publishableKey ||
+        config.publishableKey.includes("PASTE_YOUR_")) {
+        console.error("Supabase is not configured. Add your Supabase publishable key to supabase-config.js.");
+        showMessage("Website setup is incomplete: Supabase configuration is missing.");
+        return;
+    }
 
-document.getElementById("authForm")
-.addEventListener("submit", function(e) {
+    supabaseClient = window.supabase.createClient(config.url, config.publishableKey, {
+        auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+        }
+    });
 
-    e.preventDefault();
+    supabaseClient.auth.getSession().then(({ data, error }) => {
+        if (error) {
+            console.error("Unable to restore authentication session:", error.message);
+            return;
+        }
+        updateAuthUI(data.session?.user || null);
+    });
 
-    const email = document.getElementById("userEmail").value.trim();
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+        updateAuthUI(session?.user || null);
+    });
+})();
 
+authForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    if (!supabaseClient) {
+        setAuthFeedback("Authentication is not configured yet. Please contact the site administrator.", true);
+        return;
+    }
+
+    const email = document.getElementById("userEmail").value.trim().toLowerCase();
     const password = document.getElementById("userPassword").value;
 
     if (currentMode === "signup") {
+        const fullName = document.getElementById("userName").value.trim();
+        const confirmPassword = document.getElementById("confirmPassword").value;
 
-        const name = document.getElementById("userName").value.trim();
-
-        const confirmPassword =
-            document.getElementById("confirmPassword").value;
-
-        if (!name) {
-
-            showMessage("Please enter your name.");
-
+        if (!fullName) {
+            setAuthFeedback("Please enter your full name.", true);
             return;
-
         }
-
         if (password !== confirmPassword) {
-
-            showMessage("Passwords do not match!");
-
+            setAuthFeedback("The passwords do not match.", true);
             return;
-
+        }
+        if (password.length < 6) {
+            setAuthFeedback("Your password must contain at least 6 characters.", true);
+            return;
         }
 
-        showMessage(
-            "Signup form validated for " + email +
-            ". Backend authentication is not connected."
-        );
+        setAuthLoading(true);
+        setAuthFeedback("Creating your account...");
 
-    } else {
+        try {
+            const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+            const { data, error } = await supabaseClient.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: { full_name: fullName },
+                    emailRedirectTo: redirectUrl
+                }
+            });
 
-        showMessage(
-            "Login form validated for " + email +
-            ". Connect an authentication server to log in."
-        );
+            if (error) throw error;
 
+            closeModal();
+            if (data.session) {
+                showMessage("Your account has been created and you are signed in.");
+            } else {
+                showMessage("Registration successful. Check your email to confirm your account before logging in.");
+            }
+        } catch (error) {
+            console.error("Signup failed:", error);
+            setAuthFeedback(error.message || "Unable to create your account. Please try again.", true);
+        } finally {
+            setAuthLoading(false);
+        }
+        return;
     }
 
-    closeModal();
+    setAuthLoading(true);
+    setAuthFeedback("Signing you in...");
 
+    try {
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        closeModal();
+        showMessage("Login successful. Welcome back!");
+    } catch (error) {
+        console.error("Login failed:", error);
+        setAuthFeedback("Login failed. Check your email and password, and confirm your email address if required.", true);
+    } finally {
+        setAuthLoading(false);
+    }
 });
 
+logoutButton.addEventListener("click", async function () {
+    if (!supabaseClient) return;
+    logoutButton.disabled = true;
+    try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) throw error;
+        showMessage("You have been logged out successfully.");
+    } catch (error) {
+        console.error("Logout failed:", error);
+        showMessage("Unable to log out. Please try again.");
+    } finally {
+        logoutButton.disabled = false;
+    }
+});
 
 /* ================= KEYBOARD SUPPORT ================= */
 
