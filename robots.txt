@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# Replace YOUR-VERCEL-DOMAIN with the actual Vercel hostname before publishing.
-Sitemap: https://YOUR-VERCEL-DOMAIN/sitemap.xml
+Sitemap: https://outr-mca-department.vercel.app/sitemap.xml

@@ -10,6 +10,10 @@
 <meta name="keywords" content="OUTR MCA, MCA Department, Odisha University of Technology and Research, Computer Applications, Bhubaneswar, Odisha">
 <meta name="author" content="MCA Department - Student Academic Project">
 <meta name="robots" content="index, follow">
+<link rel="canonical" href="https://outr-mca-department.vercel.app/">
+<meta property="og:url" content="https://outr-mca-department.vercel.app/">
+<meta property="og:site_name" content="OUTR MCA Department">
+
 <meta name="theme-color" content="#183b73">
 
 <!-- Social sharing preview -->
@@ -265,14 +269,18 @@ header {
 
 /* ================= HERO SECTION ================= */
 
+
 .hero {
     min-height: 440px;
     border-radius: 22px;
     padding: 55px 30px;
-    background:
-    linear-gradient(120deg, rgba(14,29,80,0.88),
-    rgba(44,62,160,0.68)),
-    linear-gradient(45deg, #82b6e5, #d7e9ff);
+
+    background-image:
+        linear-gradient(105deg, rgba(8,22,48,.78), rgba(16,42,83,.47)),
+        url("assets/outr-campus.jpg");
+    background-size: cover;
+    background-position: center 54%;
+    background-repeat: no-repeat;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1185,17 +1193,24 @@ header {
 .notice-item p { font-size: 11px; line-height: 1.55; color: #43516a; }
 .quick-contact { padding: 15px 16px; font-size: 11px; line-height: 1.9; }
 .quick-contact h3 { font-size: 13px; margin-bottom: 7px; }
+
 .hero {
     min-height: 390px;
     padding: 58px 32px;
     border-radius: 16px;
+
     background-image:
       radial-gradient(circle at 82% 18%, rgba(214,168,79,.28), transparent 28%),
-      linear-gradient(115deg, #10264a 0%, #183b73 58%, #2457a7 100%);
+      linear-gradient(105deg, rgba(8,22,48,.78), rgba(16,42,83,.47)),
+      url("assets/outr-campus.jpg");
+
     background-size: cover;
-    background-position: center;
+    background-position: center 54%;
+    background-repeat: no-repeat;
+
     box-shadow: 0 12px 28px rgba(17,39,76,.13);
 }
+
 .hero::before { width: 280px; height: 280px; }
 .hero-tag {
     padding: 8px 16px;
@@ -1308,6 +1323,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 </style>
+<!-- SEO Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "OUTR MCA Department",
+  "url": "https://outr-mca-department.vercel.app/",
+  "description": "Official student academic project website for the MCA Department at Odisha University of Technology and Research, Bhubaneswar."
+}
+</script>
 </head>
 
 <body>
